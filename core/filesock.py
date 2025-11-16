@@ -8,27 +8,48 @@
 import socket
 import struct
 
-from crypto import sendGCM
-from crypto import recvGCM
+from Crypto.Util.number import long_to_bytes, bytes_to_long
 
 
-# recieve a file from a socket
+
+def _recv_exact(sock, n):
+    buf = b''
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise EOFError('Socket closed')
+        buf += chunk
+    return buf
+
+
+# receive a file from a socket
 def recvfile(sock, GCM_obj, fname):
     with open(fname, 'wb') as f:
-        datasize = struct.unpack("!I", sock.recv(4))[0]
-        while datasize:
-            res = sock.recv(datasize)
-            f.write(recvGCM(sock, GCM_obj))
-            datasize = struct.unpack("!I", sock.recv(4))[0]
+        while True:
+            hdr = _recv_exact(sock, 4)
+            datasize = struct.unpack("!I", hdr)[0]
+            if datasize == 0:
+                break
+            data = _recv_exact(sock, datasize)
+            IV = bytes_to_long(data[:12])
+            ciphertext = data[12:-16]
+            tag = bytes_to_long(data[-16:])
+            plaintext = GCM_obj.decrypt(IV, ciphertext, tag)
+            f.write(plaintext)
 
 
 # send a file over a socket
 def sendfile(sock, GCM_obj, IV, fname):
     with open(fname, 'rb') as f:
-        res = f.read(4096)
-        while len(res):
-            enc_res = sendGCM(sock, GCM_obj, IV, res)
-            sock.send(struct.pack("!I", len(enc_res)))
-            sock.send(enc_res)
-            res = f.read(4096)
-        sock.send('\x00\x00\x00\x00') # EOF
+        iv = IV
+        while True:
+            chunk = f.read(4096)
+            if not chunk:
+                break
+            ciphertext, tag = GCM_obj.encrypt(iv, chunk)
+            msg = long_to_bytes(iv, 12) + ciphertext + long_to_bytes(tag, 16)
+            sock.send(struct.pack("!I", len(msg)))
+            sock.send(msg)
+            iv += 1
+        sock.send(struct.pack("!I", 0)) # EOF
+    return iv

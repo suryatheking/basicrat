@@ -10,7 +10,7 @@ import socket
 
 from Crypto.Hash import SHA256
 from Crypto.Util.number import bytes_to_long, long_to_bytes
-from aes_gcm import *
+from .aes_gcm import *
 
 
 FB_KEY = '82e672ae054aa4de6f042c888111686a'
@@ -24,15 +24,19 @@ class PaddingError(Exception):
 
 # PKCS#7 - RFC 2315 section 10.3.2
 def pkcs7(s, bs=16):
+    if isinstance(s, str):
+        s = s.encode()
     i = (bs - (len(s) % bs))
-    return s + (chr(i)*i)
+    return s + bytes([i]) * i
 
 
 # Strip PKCS#7 padding - throws PaddingError on failure
 def unpkcs7(s):
+    if isinstance(s, str):
+        s = s.encode()
     i = s[-1]
-    if s.endswith(i*ord(i)):
-        return s[:-ord(i)]
+    if s.endswith(bytes([i]) * i):
+        return s[:-i]
     raise PaddingError("PKCS7 improper padding {}".format(repr(s[-32:])))
 
 
@@ -57,6 +61,9 @@ def diffiehellman(sock, server=True, bits=2048):
 
 # take plaintext, encrypt using GCM object, and send over sock
 def sendGCM(sock, GCM_obj, IV, plaintext):
+    # ensure plaintext is bytes for AES_GCM
+    if isinstance(plaintext, str):
+        plaintext = plaintext.encode('utf-8')
     ciphertext, tag = GCM_obj.encrypt(IV, plaintext)
     return sock.send(long_to_bytes(IV, 12) + ciphertext + long_to_bytes(tag, 16))
 
@@ -65,10 +72,13 @@ def sendGCM(sock, GCM_obj, IV, plaintext):
 # WARNING: gcm.decrypt throws InvalidTagException upon tampered/corrupted
 # this will need to be handled outside of this function
 def recvGCM(sock, GCM_obj):
-    m = ''
+    m = b''
     while True:
         try:
-            m += sock.recv(4096)
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            m += chunk
         except socket.error:
             break
 

@@ -24,7 +24,7 @@ $ python basicRAT_server.py --port 1337
 |  O  ||  _  |/  \ | |  /   \_ |    \ |  _  |  |  |   "'    (  (   \    !
 |     ||  |  |\    | |  \     ||  .  \|  |  |  |  |         //  \   |__.'
 |_____||__|__| \___||____\____||__|\_||__|__|  |__|       '~  '~----''
-         https://github.com/vesche/basicRAT
+         https://github.com/suryatheking/basicRAT
 
 basicRAT server listening for connections on port 1337.
 
@@ -78,15 +78,3 @@ On Windows you will need Python 2.x, PyInstaller, pycrypto, pywin32, and pefile.
 * Password dumping (mimikatz / gsecdump)
 * Tunneling
 * Client periodic connection attempt
-
-## Authors
-* Austin Jackson [@vesche](https://github.com/vesche)
-* Skyler Curtis [@deadPix3l](https://github.com/deadPix3l)
-
-## Thanks
-* [@bozhu](https://github.com/bozhu), AES-GCM Python implementation.
-* [@reznok](https://github.com/reznok), multiple client connection prototype.
-
-## Other open-source Python RATs for Reference
-* [ahhh/Reverse_DNS_Shell](https://github.com/ahhh/Reverse_DNS_Shell)
-* [sweetsoftware/Ares](https://github.com/sweetsoftware/Ares)

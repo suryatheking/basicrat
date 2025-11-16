@@ -42,6 +42,11 @@ def main():
         #data = s.recv(1024)
         #data = crypto.AES_decrypt(data, dh_key)
         data = crypto.recvGCM(s, GCM)
+        if isinstance(data, (bytes, bytearray)):
+            try:
+                data = data.decode('utf-8')
+            except Exception:
+                data = data.decode('utf-8', errors='replace')
         IV += 1
         
         if not data:
@@ -63,17 +68,17 @@ def main():
             results = results.stdout.read() + results.stderr.read()
             crypto.sendGCM(s, GCM, IV, results)
 
-        # send file
+        # send file (server requested a download)
         elif cmd == 'download':
             for fname in action.split():
                 fname = fname.strip()
-                filesock.sendfile(s, GCM, fname)
+                IV = filesock.sendfile(s, GCM, IV, fname)
 
-        # receive file
+        # receive file (server uploading to client)
         elif cmd == 'upload':
             for fname in action.split():
                 fname = fname.strip()
-                filesock.recvfile(s, GCM, IV, fname)
+                filesock.recvfile(s, GCM, fname)
 
         # regenerate DH key
         elif cmd == 'rekey':
